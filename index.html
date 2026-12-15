@@ -1,33 +1,60 @@
 <!DOCTYPE html>
 <html>
-<body style="background: #111; display: flex; justify-content: center; margin-top: 50px;">
+<body style="background: #111; color: white; font-family: monospace; display: flex; flex-direction: column; align-items: center; margin-top: 50px;">
   <canvas id="screen" style="border: 2px solid white;"></canvas>
+  <div id="debug" style="margin-top: 15px; color: #ff5555;"></div>
 
   <script>
+    const debug = document.getElementById("debug");
+    window.onerror = (msg, url, line) => { debug.innerText += `Error (line ${line}): ${msg}\n`; };
+    window.onunhandledrejection = (e) => { debug.innerText += `Async Error: ${e.reason}\n`; };
+
     async function start() {
       const canvas = document.getElementById("screen");
       const ctx = canvas.getContext("2d");
 
       // 1. Load the compiled C WebAssembly file
-      const response = await fetch("main.wasm");
+      const response = await fetch("main.wasm?v=" + Date.now());
       const bytes = await response.arrayBuffer();
       const { instance } = await WebAssembly.instantiate(bytes);
 
-      // 2. Grab exported C functions and memory
-      const { memory, get_pixels_ptr, get_width, get_height, update_frame } = instance.exports;
+      // 2. Initialize WASI reactor globals/memory
+      if (instance.exports._initialize) {
+        instance.exports._initialize();
+      }
 
-      // 3. Ask C for the dimensions and resize the canvas automatically
+      // Show exported functions at the bottom for easy verification
+      debug.style.color = "#55ff55";
+      debug.innerText = "Exports: " + Object.keys(instance.exports).join(", ");
+
+      // 3. Grab exported C functions and memory
+      const { memory, get_pixels_ptr, get_width, get_height, update_frame, set_key, set_mouse } = instance.exports;
+
+      // 4. Ask C for the dimensions and resize the canvas automatically
       const width = get_width();
       const height = get_height();
       canvas.width = width;
       canvas.height = height;
 
-      // 4. Create the zero-copy view into C's pixel array
+      // 5. Create the zero-copy view into C's pixel array
       const pixelsPtr = get_pixels_ptr();
       const jsPixelView = new Uint8ClampedArray(memory.buffer, pixelsPtr, width * height * 4);
       const imageData = new ImageData(jsPixelView, width, height);
 
-      // 5. Run the 60 FPS animation loop
+      // 6. Connect keyboard and mouse events to C
+      window.addEventListener("keydown", (e) => {
+        if (set_key) set_key(e.keyCode, 1);
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (set_key) set_key(e.keyCode, 0);
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        if (set_mouse) set_mouse(e.offsetX, e.offsetY);
+      });
+
+      // 7. Run the 60 FPS animation loop
       function loop() {
         update_frame();
         ctx.putImageData(imageData, 0, 0);

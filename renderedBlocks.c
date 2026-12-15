@@ -1,6 +1,8 @@
 #define RENDEREDBLOCKS_h
 #include <stdint.h>
 #include <math.h>
+#include <string.h>
+#include <stdio.h>
 #ifndef TRIG_H
 #define TRIG_H
 
@@ -56,5 +58,7 @@ static inline float deg_sin(int degrees) {
 static inline float deg_cos(int degrees) {
     return deg_sin(degrees + 90);
 }
-
+int weird(void){
+    return deg_cos(19);
+}
 #endif

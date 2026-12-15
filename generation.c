@@ -1,13 +1,16 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
-
 #define CHUNK_X 8
 #define CHUNK_Y 64
 #define CHUNK_Z 8
 
+int worldGen(double seed){
+
+}
+
 // Returns a newly allocated 3D array of size [8][64][8], initialized to 0 (air)
-uint16_t ***generateTerrain(int chunkX, int chunkZ, int biome) {
+uint16_t ***generateTerrain() {
     // 1. Allocate X-axis pointers (8 slices)
     uint16_t ***chunk = malloc(CHUNK_X * sizeof(uint16_t **));
 
@@ -43,17 +46,4 @@ void freeChunk(uint16_t ***chunk) {
 }
 
 
-    // Access an element just like a static 3D array
-    chunk[0][2][10] = 100;
 
-    // Free memory in reverse order
-    for (int t = 0; t < z; t++) {
-        for (int r = 0; r < rows; r++) {
-            free(chunk[t][r]);
-        }
-        free(chunk[t]);
-    }
-    free(chunk);
-
-    return 0;
-}
